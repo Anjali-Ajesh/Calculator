@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple Calculator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Custom styles for a glassmorphism effect */
+        .calculator {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .calculator-btn {
+            background: rgba(255, 255, 255, 0.15);
+            transition: background 0.3s ease, transform 0.1s ease;
+        }
+        .calculator-btn:hover {
+            background: rgba(255, 255, 255, 0.25);
+        }
+        .calculator-btn:active {
+            transform: scale(0.95);
+        }
+        .operator-btn {
+            background: rgba(251, 146, 60, 0.5); /* Orange with transparency */
+        }
+        .operator-btn:hover {
+            background: rgba(251, 146, 60, 0.7);
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-gray-800 via-gray-900 to-black flex items-center justify-center min-h-screen">
+
+    <div class="calculator w-full max-w-sm mx-auto rounded-3xl p-6 shadow-2xl">
+        
+        <!-- Display Screen -->
+        <div id="display" class="bg-gray-800/50 text-white text-right rounded-xl mb-6 p-5 text-5xl font-light break-words">0</div>
+
+        <!-- Calculator Buttons Grid -->
+        <div class="grid grid-cols-4 gap-4">
+            <!-- Row 1 -->
+            <button class="calculator-btn text-white text-2xl p-4 rounded-2xl" data-action="clear">AC</button>
+            <button class="calculator-btn text-white text-2xl p-4 rounded-2xl" data-action="delete">DEL</button>
+            <button class="calculator-btn operator-btn text-white text-2xl p-4 rounded-2xl" data-value="%">%</button>
+            <button class="calculator-btn operator-btn text-white text-2xl p-4 rounded-2xl" data-value="/">÷</button>
+
+            <!-- Row 2 -->
+            <button class="calculator-btn text-white text-2xl p-4 rounded-2xl" data-value="7">7</button>
+            <button class="calculator-btn text-white text-2xl p-4 rounded-2xl" data-value="8">8</button>
+            <button class="calculator-btn text-white text-2xl p-4 rounded-2xl" data-value="9">9</button>
+            <button class="calculator-btn operator-btn text-white text-2xl p-4 rounded-2xl" data-value="*">×</button>
+
+            <!-- Row 3 -->
+            <button class="calculator-btn text-white text-2xl p-4 rounded-2xl" data-value="4">4</button>
+            <button class="calculator-btn text-white text-2xl p-4 rounded-2xl" data-value="5">5</button>
+            <button class="calculator-btn text-white text-2xl p-4 rounded-2xl" data-value="6">6</button>
+            <button class="calculator-btn operator-btn text-white text-2xl p-4 rounded-2xl" data-value="-">-</button>
+
+            <!-- Row 4 -->
+            <button class="calculator-btn text-white text-2xl p-4 rounded-2xl" data-value="1">1</button>
+            <button class="calculator-btn text-white text-2xl p-4 rounded-2xl" data-value="2">2</button>
+            <button class="calculator-btn text-white text-2xl p-4 rounded-2xl" data-value="3">3</button>
+            <button class="calculator-btn operator-btn text-white text-2xl p-4 rounded-2xl" data-value="+">+</button>
+
+            <!-- Row 5 -->
+            <button class="calculator-btn text-white text-2xl p-4 rounded-2xl col-span-2" data-value="0">0</button>
+            <button class="calculator-btn text-white text-2xl p-4 rounded-2xl" data-value=".">.</button>
+            <button class="calculator-btn operator-btn text-white text-2xl p-4 rounded-2xl" data-action="calculate">=</button>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const display = document.getElementById('display');
+            const buttons = document.querySelector('.grid');
+
+            let currentInput = '0';
+            let operator = null;
+            let firstOperand = null;
+            let shouldResetDisplay = false;
+
+            // Function to update the display
+            const updateDisplay = () => {
+                display.textContent = currentInput;
+            };
+
+            // Event listener for all button clicks
+            buttons.addEventListener('click', (event) => {
+                const target = event.target;
+                
+                // Ignore clicks on the grid container itself
+                if (!target.matches('button')) {
+                    return;
+                }
+
+                const value = target.dataset.value;
+                const action = target.dataset.action;
+
+                if (value) {
+                    handleNumber(value);
+                } else if (action) {
+                    handleAction(action);
+                }
+
+                updateDisplay();
+            });
+
+            // Handles number and decimal inputs
+            const handleNumber = (num) => {
+                if (currentInput === '0' || shouldResetDisplay) {
+                    currentInput = num;
+                    shouldResetDisplay = false;
+                } else {
+                    currentInput += num;
+                }
+
+                // Prevent multiple decimals
+                if (num === '.' && currentInput.slice(0, -1).includes('.')) {
+                    currentInput = currentInput.slice(0, -1);
+                }
+            };
+
+            // Handles actions like clear, delete, calculate
+            const handleAction = (action) => {
+                switch (action) {
+                    case 'clear':
+                        clearAll();
+                        break;
+                    case 'delete':
+                        deleteLast();
+                        break;
+                    case 'calculate':
+                        calculate();
+                        break;
+                    default: // This case is for operators
+                        handleOperator(action);
+                }
+            };
+            
+            // Handles operator inputs (+, -, *, /)
+            const handleOperator = (opValue) => {
+                // The 'value' for operators is stored in the 'data-value' attribute
+                const value = document.querySelector(`button[data-value='${opValue}']`).dataset.value;
+                 if (operator && !shouldResetDisplay) {
+                    calculate();
+                }
+                firstOperand = parseFloat(currentInput);
+                operator = value;
+                shouldResetDisplay = true;
+            };
+
+            // Resets the calculator state
+            const clearAll = () => {
+                currentInput = '0';
+                operator = null;
+                firstOperand = null;
+                shouldResetDisplay = false;
+            };
+
+            // Deletes the last character from the input
+            const deleteLast = () => {
+                if (currentInput.length > 1) {
+                    currentInput = currentInput.slice(0, -1);
+                } else {
+                    currentInput = '0';
+                }
+            };
+
+            // Performs the calculation
+            const calculate = () => {
+                if (operator === null || shouldResetDisplay) {
+                    return;
+                }
+                const secondOperand = parseFloat(currentInput);
+                let result = 0;
+
+                // Perform calculation based on the operator
+                // Using a switch statement is safer than eval()
+                switch (operator) {
+                    case '+':
+                        result = firstOperand + secondOperand;
+                        break;
+                    case '-':
+                        result = firstOperand - secondOperand;
+                        break;
+                    case '*':
+                        result = firstOperand * secondOperand;
+                        break;
+                    case '/':
+                        if(secondOperand === 0){
+                            result = "Error"; // Handle division by zero
+                        } else {
+                             result = firstOperand / secondOperand;
+                        }
+                        break;
+                    case '%':
+                        result = firstOperand % secondOperand;
+                        break;
+                }
+                
+                // Format result to a reasonable number of decimal places
+                if (typeof result === 'number') {
+                    currentInput = String(parseFloat(result.toPrecision(12)));
+                } else {
+                    currentInput = result;
+                }
+
+                operator = null;
+                firstOperand = null;
+                shouldResetDisplay = true;
+            };
+        });
+    </script>
+</body>
+</html>
